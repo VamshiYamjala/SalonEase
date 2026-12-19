@@ -15,6 +15,13 @@ import {
 import { fetchBookingReceipts } from '../../services/paymentService';
 import { submitReview } from '../../services/reviewService';
 
+function formatLocalDate(dateObj) {
+  const year = dateObj.getFullYear();
+  const month = String(dateObj.getMonth() + 1).padStart(2, '0');
+  const day = String(dateObj.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
 export default function BookingDetailsPage() {
   const { id } = useParams();
   const [booking, setBooking] = useState(null);
@@ -62,12 +69,16 @@ export default function BookingDetailsPage() {
     setSelectedNewSlot('');
     if (!nextDate || !booking) return;
     try {
-      const res = await fetchAvailability({
+      const params = {
         date: nextDate,
         serviceIds: booking.services.map((s) => s.serviceId),
         stylistId: booking.stylistId,
         bookingType: booking.bookingType,
-      });
+      };
+      if (booking.bookingType === 'HOME_SERVICE' && booking.homeServiceAddress?.serviceAreaId) {
+        params.serviceAreaId = booking.homeServiceAddress.serviceAreaId;
+      }
+      const res = await fetchAvailability(params);
       setRescheduleSlots(res?.data?.slots || []);
     } catch (err) {
       setError(err?.message || 'Could not check slots for reschedule.');
@@ -268,7 +279,7 @@ export default function BookingDetailsPage() {
             <input
               type="date"
               value={rescheduleDate}
-              min={new Date().toISOString().slice(0, 10)}
+              min={formatLocalDate(new Date())}
               onChange={(e) => handleLoadRescheduleSlots(e.target.value)}
               className="rounded-xl border border-sand bg-cream px-3 py-2 text-sm"
             />

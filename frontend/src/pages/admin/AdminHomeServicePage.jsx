@@ -51,8 +51,15 @@ export default function AdminHomeServicePage() {
   };
 
   const toggleActive = async (area) => {
-    await updateAdminArea(area.id, { ...area, active: !area.active });
-    await load();
+    setError('');
+    setMessage('');
+    try {
+      await updateAdminArea(area.id, { ...area, active: !area.active });
+      setMessage(`${area.areaName} ${!area.active ? 'activated' : 'deactivated'}.`);
+      await load();
+    } catch (err) {
+      setError(err?.message || 'Failed to update service area status.');
+    }
   };
 
   return (

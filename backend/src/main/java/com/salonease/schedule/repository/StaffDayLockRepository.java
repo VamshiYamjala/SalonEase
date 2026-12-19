@@ -12,6 +12,8 @@ import java.util.Optional;
 
 public interface StaffDayLockRepository extends JpaRepository<StaffDayLock, Long> {
 
+    boolean existsByStaffIdAndLockDate(Long staffId, LocalDate lockDate);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT l FROM StaffDayLock l WHERE l.staffId = :staffId AND l.lockDate = :lockDate")
     Optional<StaffDayLock> findForUpdate(@Param("staffId") Long staffId, @Param("lockDate") LocalDate lockDate);

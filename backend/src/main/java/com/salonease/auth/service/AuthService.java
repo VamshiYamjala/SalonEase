@@ -7,6 +7,7 @@ import com.salonease.auth.entity.RefreshToken;
 import com.salonease.auth.repository.EmailOtpRepository;
 import com.salonease.auth.repository.RefreshTokenRepository;
 import com.salonease.exception.*;
+import com.salonease.notification.entity.NotificationStatus;
 import com.salonease.notification.service.EmailService;
 import com.salonease.security.CookieUtil;
 import com.salonease.security.JwtService;
@@ -74,8 +75,11 @@ public class AuthService {
     public record SessionResult(AuthResponse response, ResponseCookie refreshCookie) {
     }
 
+    public record RegisterResult(UserSummaryResponse user, NotificationStatus otpDeliveryStatus) {
+    }
+
     @Transactional
-    public UserSummaryResponse register(RegisterRequest request, String clientIp) {
+    public RegisterResult register(RegisterRequest request, String clientIp) {
         rateLimitingService.checkAllowed("register", clientIp, 10, Duration.ofMinutes(15));
 
         if (!request.password().equals(request.confirmPassword())) {
@@ -100,8 +104,8 @@ public class AuthService {
         user.setRoles(Set.of(customerRole));
 
         User savedUser = userRepository.save(user);
-        issueAndSendOtp(savedUser);
-        return UserSummaryResponse.from(savedUser);
+        NotificationStatus deliveryStatus = issueAndSendOtp(savedUser);
+        return new RegisterResult(UserSummaryResponse.from(savedUser), deliveryStatus);
     }
 
     @Transactional(noRollbackFor = ApiException.class)
@@ -153,7 +157,17 @@ public class AuthService {
         userRepository.findByEmailIgnoreCase(normalizedEmail).ifPresent(user -> {
             if (!user.isEmailVerified() && user.isActive()) {
                 emailOtpRepository.invalidateActiveOtps(normalizedEmail, OtpPurpose.EMAIL_VERIFICATION, Instant.now());
-                issueAndSendOtp(user);
+                NotificationStatus deliveryStatus = issueAndSendOtp(user);
+                if (deliveryStatus == NotificationStatus.SKIPPED_NO_SMTP) {
+                    throw new ServiceUnavailableException(
+                            "SMTP_UNAVAILABLE",
+                            "Email delivery is not configured on the server. Please configure valid SMTP credentials (for example, a Gmail address and 16-character App Password) to send OTP codes.");
+                }
+                if (deliveryStatus == NotificationStatus.FAILED) {
+                    throw new ServiceUnavailableException(
+                            "EMAIL_DELIVERY_FAILED",
+                            "Unable to send verification email due to an SMTP authentication or connection failure. Please check the server SMTP configuration and try again.");
+                }
             }
         });
     }
@@ -265,7 +279,7 @@ public class AuthService {
         return new SessionResult(response, cookie);
     }
 
-    private void issueAndSendOtp(User user) {
+    private NotificationStatus issueAndSendOtp(User user) {
         String otpCode = String.format("%06d", SECURE_RANDOM.nextInt(1_000_000));
         EmailOtp otp = new EmailOtp();
         otp.setUser(user);
@@ -276,6 +290,7 @@ public class AuthService {
         otp.setAttempts(0);
         emailOtpRepository.save(otp);
 
-        emailService.sendOtpEmail(user.getEmail(), user.getFullName(), otpCode);
+        NotificationStatus status = emailService.sendOtpEmail(user.getEmail(), user.getFullName(), otpCode);
+        return status == null ? NotificationStatus.SENT : status;
     }
 }

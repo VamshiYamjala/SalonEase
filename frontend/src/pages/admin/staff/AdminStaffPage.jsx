@@ -292,6 +292,14 @@ export default function AdminStaffPage() {
                 Weekly Schedule — {selectedStaff.displayName}
               </h2>
               <div className="mt-4 space-y-2">
+                <div className="grid grid-cols-12 gap-2 text-[11px] font-semibold uppercase tracking-wide text-taupe">
+                  <span className="col-span-2">Day</span>
+                  <span className="col-span-2">Status</span>
+                  <span className="col-span-2">Start</span>
+                  <span className="col-span-2">End</span>
+                  <span className="col-span-2">Break Start</span>
+                  <span className="col-span-2">Break End</span>
+                </div>
                 {schedule.map((day, idx) => (
                   <div key={day.dayOfWeek} className="grid grid-cols-12 items-center gap-2 text-xs">
                     <span className="col-span-2 font-medium text-charcoal">
@@ -318,23 +326,47 @@ export default function AdminStaffPage() {
                       <>
                         <input
                           type="time"
+                          aria-label={`${dayLabels[day.dayOfWeek - 1]} start time`}
                           value={(day.startTime || '').slice(0, 5)}
                           onChange={(e) => {
                             const next = [...schedule];
                             next[idx] = { ...day, startTime: e.target.value };
                             setSchedule(next);
                           }}
-                          className="col-span-4 rounded-lg border border-sand bg-cream px-2 py-1"
+                          className="col-span-2 rounded-lg border border-sand bg-cream px-2 py-1"
                         />
                         <input
                           type="time"
+                          aria-label={`${dayLabels[day.dayOfWeek - 1]} end time`}
                           value={(day.endTime || '').slice(0, 5)}
                           onChange={(e) => {
                             const next = [...schedule];
                             next[idx] = { ...day, endTime: e.target.value };
                             setSchedule(next);
                           }}
-                          className="col-span-4 rounded-lg border border-sand bg-cream px-2 py-1"
+                          className="col-span-2 rounded-lg border border-sand bg-cream px-2 py-1"
+                        />
+                        <input
+                          type="time"
+                          aria-label={`${dayLabels[day.dayOfWeek - 1]} break start`}
+                          value={(day.breakStart || '').slice(0, 5)}
+                          onChange={(e) => {
+                            const next = [...schedule];
+                            next[idx] = { ...day, breakStart: e.target.value || null };
+                            setSchedule(next);
+                          }}
+                          className="col-span-2 rounded-lg border border-sand bg-cream px-2 py-1"
+                        />
+                        <input
+                          type="time"
+                          aria-label={`${dayLabels[day.dayOfWeek - 1]} break end`}
+                          value={(day.breakEnd || '').slice(0, 5)}
+                          onChange={(e) => {
+                            const next = [...schedule];
+                            next[idx] = { ...day, breakEnd: e.target.value || null };
+                            setSchedule(next);
+                          }}
+                          className="col-span-2 rounded-lg border border-sand bg-cream px-2 py-1"
                         />
                       </>
                     ) : (

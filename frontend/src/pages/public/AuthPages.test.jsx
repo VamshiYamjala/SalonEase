@@ -101,4 +101,32 @@ describe('Phase 3 Frontend Authentication Flows', () => {
     renderWithRoute('/admin');
     expect(await screen.findByText(/Admin & Staff Portal/i)).toBeInTheDocument();
   });
+
+  it('shows SMTP delivery warning after registration and resend API errors on VerifyEmailPage', async () => {
+    const warning =
+      'Account created, but the verification email could not be sent because SMTP is not configured on the server.';
+    authService.registerCustomer.mockResolvedValue({
+      success: true,
+      message: warning,
+      data: { email: 'asha@example.com' },
+    });
+    authService.resendVerificationOtp.mockRejectedValue({
+      status: 503,
+      message: 'Email delivery is not configured on the server.',
+    });
+
+    renderWithRoute('/register');
+
+    fireEvent.change(screen.getByLabelText(/Full Name/i), { target: { value: 'Asha Rao' } });
+    fireEvent.change(screen.getByLabelText(/Email Address/i), { target: { value: 'asha@example.com' } });
+    fireEvent.change(screen.getByLabelText(/Phone Number/i), { target: { value: '+91 9876543210' } });
+    fireEvent.change(screen.getByLabelText(/^Password$/i), { target: { value: 'StrongPass1!' } });
+    fireEvent.change(screen.getByLabelText(/Confirm Password/i), { target: { value: 'StrongPass1!' } });
+    fireEvent.click(screen.getByRole('button', { name: /Create Account/i }));
+
+    expect(await screen.findByText(warning)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Resend OTP/i }));
+    expect(await screen.findByText(/Email delivery is not configured on the server/i)).toBeInTheDocument();
+  });
 });

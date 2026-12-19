@@ -56,6 +56,10 @@ public class AdminBootstrapRunner implements ApplicationRunner {
         if (adminEmail == null || adminEmail.isBlank() || adminPassword == null || adminPassword.isBlank()) {
             return;
         }
+        if ("change-this-strong-admin-password".equals(adminPassword.trim()) || adminPassword.trim().length() < 8) {
+            log.warn("Skipping admin bootstrap: SALONEASE_ADMIN_PASSWORD is too weak or uses placeholder value.");
+            return;
+        }
 
         String normalizedEmail = adminEmail.trim().toLowerCase(Locale.ROOT);
         if (userRepository.existsByEmailIgnoreCase(normalizedEmail)) {

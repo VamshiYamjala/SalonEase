@@ -2,8 +2,9 @@
 
 ## 1. MySQL 8 vs. XAMPP MariaDB Compatibility
 
-- **Target Production Database**: **MySQL 8** (`mysql-connector-j`, InnoDB engine, `utf8mb4_unicode_ci`, `DATETIME(6)`, `DECIMAL(10,2)`).
-- **Local Development Compatibility**: The project uses **Spring Boot 3.2.12** with **Flyway 9.22.3** (`flyway-core` + `flyway-mysql`). Flyway 9.22.3 supports **both MySQL 8.0 and MariaDB 10.4+** (including XAMPP's bundled MariaDB 10.4.32).
+- **Local Development Compatibility (Default `dev`)**: `application.yml` uses `mariadb-java-client` (`org.mariadb.jdbc.Driver` with `jdbc:mariadb://${MYSQL_HOST:localhost}:${MYSQL_PORT:3306}/${MYSQL_DATABASE:salonease}?sslMode=disable&timezone=UTC`), verified against **XAMPP MariaDB 10.4** (and compatible with MySQL servers locally).
+- **Production Database (`prod`)**: `application-prod.yml` overrides the datasource to **MySQL 8** (`com.mysql.cj.jdbc.Driver` with `useSSL=true&requireSSL=true`).
+- **Schema & Migrations**: The project uses **Spring Boot 3.2.12** with **Flyway 9.22.3** (`flyway-core` + `flyway-mysql`), InnoDB engine, `utf8mb4_unicode_ci`, `DATETIME(6)`, `DECIMAL(10,2)`.
 - **Hibernate Validation**: `application.yml` sets `spring.jpa.hibernate.ddl-auto=validate`, meaning Hibernate **never** alters tables automatically — **Flyway** is the single source of truth for schema creation.
 
 > [!IMPORTANT]

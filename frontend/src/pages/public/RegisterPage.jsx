@@ -29,8 +29,14 @@ export default function RegisterPage() {
   const onSubmit = async (values) => {
     setServerError('');
     try {
-      await registerCustomer(values);
-      navigate(`/verify-email?email=${encodeURIComponent(values.email)}`);
+      const res = await registerCustomer(values);
+      const message = res?.message || '';
+      const hasDeliveryWarning =
+        message.toLowerCase().includes('could not be sent') ||
+        message.toLowerCase().includes('failed');
+      navigate(`/verify-email?email=${encodeURIComponent(values.email)}`, {
+        state: hasDeliveryWarning ? { deliveryWarning: message } : undefined,
+      });
     } catch (err) {
       setServerError(err?.message || 'Registration failed. Please try again.');
     }

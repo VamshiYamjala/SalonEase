@@ -14,12 +14,24 @@ import java.util.List;
 @Service
 public class JwtService {
 
+    private static final String EXAMPLE_PLACEHOLDER =
+            "change-this-to-a-secure-random-base64-secret-at-least-64-characters-long";
+
     private final JwtProperties properties;
     private final SecretKey signingKey;
 
     public JwtService(JwtProperties properties) {
         this.properties = properties;
-        byte[] keyBytes = properties.getSecret().getBytes(StandardCharsets.UTF_8);
+        String secret = properties.getSecret();
+        if (secret == null || secret.isBlank() || EXAMPLE_PLACEHOLDER.equals(secret.trim())) {
+            throw new IllegalStateException(
+                    "JWT_SECRET is missing or uses an unsafe placeholder. Configure a strong random secret.");
+        }
+        byte[] keyBytes = secret.getBytes(StandardCharsets.UTF_8);
+        if (keyBytes.length < 32) {
+            throw new IllegalStateException(
+                    "JWT_SECRET must be at least 32 bytes (256 bits) long for HMAC-SHA256 signing.");
+        }
         this.signingKey = Keys.hmacShaKeyFor(keyBytes);
     }
 

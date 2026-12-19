@@ -29,27 +29,41 @@ export default function AdvancePaymentPage() {
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
 
-  const loadBookingAndQr = async () => {
+  const loadBookingAndQr = async (isCancelled = () => false) => {
     setLoading(true);
     setError('');
     try {
       const bRes = await fetchBookingById(bookingId);
+      if (isCancelled()) return;
       const bData = bRes?.data;
       setBooking(bData);
 
       if (bData.status === 'PAYMENT_REQUIRED') {
         const qrRes = await generateAdvanceQr(bData.id);
-        setAttempt(qrRes?.data || null);
+        if (isCancelled()) return;
+        const nextAttempt = qrRes?.data || null;
+        if (!nextAttempt?.qrCodeDataUrl) {
+          setError('UPI QR image could not be generated. Please check salon UPI settings or try again.');
+        }
+        setAttempt(nextAttempt);
       }
     } catch (err) {
-      setError(err?.message || 'Unable to load payment details.');
+      if (!isCancelled()) {
+        setError(err?.message || 'Unable to load payment details.');
+      }
     } finally {
-      setLoading(false);
+      if (!isCancelled()) {
+        setLoading(false);
+      }
     }
   };
 
   useEffect(() => {
-    loadBookingAndQr();
+    let cancelled = false;
+    loadBookingAndQr(() => cancelled);
+    return () => {
+      cancelled = true;
+    };
   }, [bookingId]);
 
   useEffect(() => {

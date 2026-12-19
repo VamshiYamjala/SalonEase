@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import Button from '../../components/common/Button';
@@ -9,10 +9,11 @@ import { verifyEmailSchema } from '../../validation/authSchemas';
 
 export default function VerifyEmailPage() {
   const [searchParams] = useSearchParams();
+  const location = useLocation();
   const navigate = useNavigate();
   const initialEmail = searchParams.get('email') || '';
 
-  const [serverError, setServerError] = useState('');
+  const [serverError, setServerError] = useState(location.state?.deliveryWarning || '');
   const [statusMessage, setStatusMessage] = useState('');
   const [resending, setResending] = useState(false);
 

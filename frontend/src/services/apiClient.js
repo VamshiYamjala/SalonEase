@@ -64,10 +64,12 @@ apiClient.interceptors.response.use(
       }
     }
 
-    const message =
-      error?.response?.data?.message ||
-      error?.message ||
-      'An unexpected network error occurred.';
+    const isTimeout = error?.code === 'ECONNABORTED';
+    const message = isTimeout
+      ? 'The request took too long to complete. Please wait a moment and try again.'
+      : error?.response?.data?.message ||
+        error?.message ||
+        'An unexpected network error occurred.';
     return Promise.reject({
       status: status ?? 0,
       message,

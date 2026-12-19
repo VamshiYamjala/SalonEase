@@ -1,4 +1,4 @@
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, Link } from 'react-router-dom';
 import MainLayout from '../components/layout/MainLayout';
 import ProtectedRoute from '../components/auth/ProtectedRoute';
 import HomePage from '../pages/public/HomePage';
@@ -204,6 +204,26 @@ export default function AppRoutes() {
             <ProtectedRoute allowedRoles={['ADMIN']} loginPath="/admin/login">
               <AdminSettingsPage />
             </ProtectedRoute>
+          }
+        />
+        <Route
+          path="*"
+          element={
+            <div className="mx-auto max-w-xl px-4 py-20 text-center">
+              <p className="text-xs font-semibold uppercase tracking-widest text-roseDark">404</p>
+              <h1 className="mt-2 text-3xl font-semibold text-charcoal">Page Not Found</h1>
+              <p className="mt-2 text-sm text-taupe">
+                The page you requested does not exist or has moved.
+              </p>
+              <div className="mt-6 flex justify-center gap-3">
+                <Link to="/" className="rounded-full bg-charcoal px-6 py-2.5 text-sm font-medium text-ivory">
+                  Go Home
+                </Link>
+                <Link to="/services" className="rounded-full border border-sand px-6 py-2.5 text-sm font-medium text-charcoal">
+                  Browse Services
+                </Link>
+              </div>
+            </div>
           }
         />
       </Routes>

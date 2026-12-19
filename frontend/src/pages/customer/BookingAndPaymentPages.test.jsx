@@ -218,4 +218,162 @@ describe('Booking, UPI QR Payment & Admin Verification UI', () => {
       });
     });
   });
+
+  it('shows clear message when no stylists are assigned to the selected service', async () => {
+    catalogService.fetchStaff.mockResolvedValue({ success: true, data: [] });
+    bookingService.fetchAvailability.mockResolvedValue({
+      success: true,
+      data: {
+        totalServiceDurationMinutes: 45,
+        subtotal: 450,
+        homeServiceFee: 0,
+        totalAmount: 450,
+        advanceRequired: 90,
+        balanceDue: 360,
+        slots: [],
+      },
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/book']}>
+        <AuthProvider>
+          <Routes>
+            <Route path="/book" element={<BookAppointmentPage />} />
+          </Routes>
+        </AuthProvider>
+      </MemoryRouter>
+    );
+
+    const svc1 = await screen.findByText('Signature Haircut');
+    fireEvent.click(svc1);
+
+    expect(
+      await screen.findByText(/No stylists are currently assigned to the selected service/i)
+    ).toBeInTheDocument();
+  });
+
+  it('displays generated UPI QR image, advance amount, merchant UPI ID, and submits UTR', async () => {
+    bookingService.fetchBookingById.mockResolvedValue({
+      success: true,
+      data: {
+        id: 77,
+        bookingReference: 'SE-20261222-000077',
+        status: 'PAYMENT_REQUIRED',
+        holdExpiresAt: new Date(Date.now() + 300000).toISOString(),
+      },
+    });
+    paymentService.generateAdvanceQr.mockResolvedValue({
+      success: true,
+      data: {
+        id: 88,
+        attemptReference: 'SE-20261222-000077-P1-A1B2',
+        merchantUpiId: 'v1mshi.@axl',
+        expectedAmount: 280,
+        qrCodeDataUrl: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk',
+        paymentInstructions: 'Pay via UPI and submit UTR.',
+        expiresAt: new Date(Date.now() + 300000).toISOString(),
+      },
+    });
+    paymentService.submitUtrPayment.mockResolvedValue({
+      success: true,
+      data: { id: 88, status: 'UNDER_REVIEW' },
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/bookings/77/pay']}>
+        <AuthProvider>
+          <Routes>
+            <Route path="/bookings/:bookingId/pay" element={<AdvancePaymentPage />} />
+          </Routes>
+        </AuthProvider>
+      </MemoryRouter>
+    );
+
+    const qrImg = await screen.findByAltText('SalonEase UPI Payment QR Code');
+    expect(qrImg).toHaveAttribute('src', expect.stringContaining('data:image/png;base64,'));
+    expect(screen.getByText('v1mshi.@axl')).toBeInTheDocument();
+    expect(screen.getByText('₹280')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText(/UPI Transaction Reference/i), {
+      target: { value: 'UTR998877665544' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Submit Payment Reference/i }));
+
+    await waitFor(() => {
+      expect(paymentService.submitUtrPayment).toHaveBeenCalledWith(
+        88,
+        expect.objectContaining({ transactionReference: 'UTR998877665544' })
+      );
+    });
+  });
+
+  it('prevents duplicate booking holds on rapid double-click and shows clear error if hold fails', async () => {
+    let rejectHold;
+    bookingService.createBookingHold.mockImplementation(
+      () => new Promise((_, reject) => { rejectHold = reject; })
+    );
+
+    render(
+      <MemoryRouter initialEntries={['/book']}>
+        <AuthProvider>
+          <Routes>
+            <Route path="/book" element={<BookAppointmentPage />} />
+            <Route path="/bookings/:bookingId/pay" element={<div>Payment Screen Loaded</div>} />
+          </Routes>
+        </AuthProvider>
+      </MemoryRouter>
+    );
+
+    fireEvent.click(await screen.findByText('Signature Haircut'));
+    fireEvent.click(await screen.findByRole('button', { name: '10:00' }));
+
+    const submitBtn = screen.getByRole('button', { name: /Reserve Slot & Pay 20% Advance/i });
+    fireEvent.click(submitBtn);
+    fireEvent.click(submitBtn);
+
+    expect(bookingService.createBookingHold).toHaveBeenCalledTimes(1);
+
+    rejectHold({ message: 'The request took too long to complete. Please wait a moment and try again.' });
+    expect(
+      await screen.findByText(/The request took too long to complete/i)
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Payment Screen Loaded')).not.toBeInTheDocument();
+  });
+
+  it('shows clear error when QR generation fails or omits qrCodeDataUrl', async () => {
+    bookingService.fetchBookingById.mockResolvedValue({
+      success: true,
+      data: {
+        id: 78,
+        bookingReference: 'SE-20261222-000078',
+        status: 'PAYMENT_REQUIRED',
+        holdExpiresAt: new Date(Date.now() + 300000).toISOString(),
+      },
+    });
+    paymentService.generateAdvanceQr.mockResolvedValue({
+      success: true,
+      data: {
+        id: 89,
+        attemptReference: 'SE-20261222-000078-P1-ZZZZ',
+        merchantUpiId: 'v1mshi.@axl',
+        expectedAmount: 160,
+        qrCodeDataUrl: '',
+        expiresAt: new Date(Date.now() + 300000).toISOString(),
+      },
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/bookings/78/pay']}>
+        <AuthProvider>
+          <Routes>
+            <Route path="/bookings/:bookingId/pay" element={<AdvancePaymentPage />} />
+          </Routes>
+        </AuthProvider>
+      </MemoryRouter>
+    );
+
+    expect(
+      await screen.findByText(/UPI QR image could not be generated/i)
+    ).toBeInTheDocument();
+  });
 });

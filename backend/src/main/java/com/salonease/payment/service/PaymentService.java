@@ -94,8 +94,8 @@ public class PaymentService {
                 .orElseThrow(() -> new IllegalStateException("Active payment settings missing"));
 
         // Reuse an active unexpired CREATED attempt for the same booking if one already exists
-        var existingActive = attemptRepository.findTopByBookingIdAndStatusOrderByCreatedAtDesc(
-                booking.getId(), PaymentAttemptStatus.CREATED);
+        var existingActive = attemptRepository.findActiveByBookingIdAndStatusForUpdate(
+                booking.getId(), PaymentAttemptStatus.CREATED).stream().findFirst();
         if (existingActive.isPresent() && existingActive.get().getExpiresAt().isAfter(now)) {
             PaymentAttempt attempt = existingActive.get();
             String qr = upiQrService.generateQrDataUrl(attempt.getUpiUri());

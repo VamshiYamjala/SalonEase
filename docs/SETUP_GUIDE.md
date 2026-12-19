@@ -44,7 +44,7 @@ Expected output shows `java version "21.x.x"` or `openjdk version "21.x.x"`.
 ## 3. MySQL 8 or XAMPP (MariaDB)
 
 ### Why Needed
-SalonEase connects via JDBC (`com.mysql.cj.jdbc.Driver`) and validates its schema on startup with Flyway + Hibernate (`ddl-auto: validate`).
+SalonEase connects via JDBC (`org.mariadb.jdbc.Driver` by default in local `dev` for XAMPP MariaDB / MySQL compatibility, and `com.mysql.cj.jdbc.Driver` in `prod` for MySQL 8 with SSL) and validates its schema on startup with Flyway + Hibernate (`ddl-auto: validate`).
 
 > [!NOTE]
 > The backend uses **Flyway 9.22.3** (managed by Spring Boot 3.2.12), which supports **both MySQL 8.0 and MariaDB 10.4+** (such as XAMPP's bundled MariaDB 10.4.32). See [DATABASE_SETUP.md](DATABASE_SETUP.md) for full details.

@@ -50,6 +50,12 @@ public interface PaymentAttemptRepository extends JpaRepository<PaymentAttempt, 
             """)
     List<PaymentAttempt> findAllByStatusInWithDetails(@Param("statuses") List<PaymentAttemptStatus> statuses);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT pa FROM PaymentAttempt pa WHERE pa.booking.id = :bookingId AND pa.status = :status ORDER BY pa.createdAt DESC")
+    List<PaymentAttempt> findActiveByBookingIdAndStatusForUpdate(
+            @Param("bookingId") Long bookingId,
+            @Param("status") PaymentAttemptStatus status);
+
     Optional<PaymentAttempt> findTopByBookingIdAndStatusOrderByCreatedAtDesc(
             Long bookingId, PaymentAttemptStatus status);
 

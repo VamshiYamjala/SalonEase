@@ -98,6 +98,27 @@ export default function AdminServicesPage() {
     }
   };
 
+  const handleActivate = async (svc) => {
+    setError('');
+    setMessage('');
+    try {
+      await adminUpdateService(svc.id, {
+        categoryId: svc.categoryId,
+        name: svc.name,
+        description: svc.description || '',
+        price: Number(svc.price),
+        durationMinutes: Number(svc.durationMinutes),
+        bufferMinutes: Number(svc.bufferMinutes || 0),
+        homeServiceAvailable: svc.homeServiceAvailable,
+        active: true,
+      });
+      setMessage(`Service "${svc.name}" activated.`);
+      await loadAll();
+    } catch (err) {
+      setError(err?.message || 'Failed to activate service.');
+    }
+  };
+
   const handleDeactivate = async (id) => {
     setError('');
     setMessage('');
@@ -205,14 +226,24 @@ export default function AdminServicesPage() {
                   />
                 </div>
               </div>
-              <label className="flex items-center gap-2 text-xs text-espresso">
-                <input
-                  type="checkbox"
-                  checked={form.homeServiceAvailable}
-                  onChange={(e) => setForm({ ...form, homeServiceAvailable: e.target.checked })}
-                />
-                Available for Home Service
-              </label>
+              <div className="flex flex-wrap gap-4">
+                <label className="flex items-center gap-2 text-xs text-espresso">
+                  <input
+                    type="checkbox"
+                    checked={form.homeServiceAvailable}
+                    onChange={(e) => setForm({ ...form, homeServiceAvailable: e.target.checked })}
+                  />
+                  Available for Home Service
+                </label>
+                <label className="flex items-center gap-2 text-xs text-espresso">
+                  <input
+                    type="checkbox"
+                    checked={form.active}
+                    onChange={(e) => setForm({ ...form, active: e.target.checked })}
+                  />
+                  Active (Visible &amp; Bookable)
+                </label>
+              </div>
               <div className="flex gap-2 pt-2">
                 <Button type="submit" className="gap-1.5">
                   <Plus className="h-4 w-4" />
@@ -289,7 +320,7 @@ export default function AdminServicesPage() {
                     >
                       Edit
                     </Button>
-                    {svc.active && (
+                    {svc.active ? (
                       <Button
                         variant="ghost"
                         className="px-3 py-1.5 text-xs text-roseDark"
@@ -297,6 +328,15 @@ export default function AdminServicesPage() {
                       >
                         <Power className="mr-1 h-3.5 w-3.5" />
                         Deactivate
+                      </Button>
+                    ) : (
+                      <Button
+                        variant="secondary"
+                        className="px-3 py-1.5 text-xs text-emerald-800"
+                        onClick={() => handleActivate(svc)}
+                      >
+                        <Power className="mr-1 h-3.5 w-3.5" />
+                        Activate
                       </Button>
                     )}
                   </div>

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Calendar, CheckCircle2, Clock, Home, MapPin, Scissors, UserCheck } from 'lucide-react';
 import Button from '../../components/common/Button';
@@ -9,6 +9,13 @@ import {
   fetchAvailability,
   fetchServiceAreas,
 } from '../../services/bookingService';
+
+function formatLocalDate(dateObj) {
+  const year = dateObj.getFullYear();
+  const month = String(dateObj.getMonth() + 1).padStart(2, '0');
+  const day = String(dateObj.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
 
 export default function BookAppointmentPage() {
   const [searchParams] = useSearchParams();
@@ -28,7 +35,7 @@ export default function BookAppointmentPage() {
   const [date, setDate] = useState(() => {
     const d = new Date();
     d.setDate(d.getDate() + 1);
-    return d.toISOString().slice(0, 10);
+    return formatLocalDate(d);
   });
 
   const [availability, setAvailability] = useState(null);
@@ -44,6 +51,7 @@ export default function BookAppointmentPage() {
   });
   const [notes, setNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -148,6 +156,7 @@ export default function BookAppointmentPage() {
 
   const handleCreateHold = async (e) => {
     e.preventDefault();
+    if (submittingRef.current) return;
     if (!selectedSlot) {
       setError('Please select an available appointment time slot.');
       return;
@@ -157,6 +166,7 @@ export default function BookAppointmentPage() {
       return;
     }
 
+    submittingRef.current = true;
     setSubmitting(true);
     setError('');
     try {
@@ -171,10 +181,14 @@ export default function BookAppointmentPage() {
       };
       const res = await createBookingHold(payload);
       const created = res?.data;
+      if (!created?.id) {
+        throw new Error('Booking reservation succeeded without a booking ID. Please check My Appointments.');
+      }
       navigate(`/bookings/${created.id}/pay`);
     } catch (err) {
       setError(err?.message || 'Could not reserve slot. Please choose another time.');
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };
@@ -362,7 +376,7 @@ export default function BookAppointmentPage() {
                 <input
                   type="date"
                   value={date}
-                  min={new Date().toISOString().slice(0, 10)}
+                  min={formatLocalDate(new Date())}
                   onChange={(e) => setDate(e.target.value)}
                   className="mt-1 w-full rounded-xl border border-sand bg-cream px-3 py-2.5 text-sm"
                 />
@@ -377,6 +391,10 @@ export default function BookAppointmentPage() {
                 <p className="mt-2 text-xs text-taupe">Select at least one service to view available slots.</p>
               ) : loadingSlots ? (
                 <p className="mt-2 text-xs text-taupe">Checking live stylist availability...</p>
+              ) : stylists.length === 0 ? (
+                <p className="mt-2 text-xs text-roseDark">
+                  No stylists are currently assigned to the selected service(s). Try choosing another service or contact the salon admin.
+                </p>
               ) : !availability || availability.slots.length === 0 ? (
                 <p className="mt-2 text-xs text-roseDark">
                   No available slots found for this combination on {date}. Try another date or auto-assign stylist.

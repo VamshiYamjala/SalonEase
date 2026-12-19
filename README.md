@@ -39,10 +39,10 @@
 
 ---
 
-## 5. Frontend Setup
-```bash
-cd frontend
-cp .env.example .env
+## 5. Frontend Setup (Windows PowerShell)
+```powershell
+cd c:\Users\vamsh\Downloads\SalonEase\frontend
+Copy-Item .env.example .env
 npm install
 npm run dev
 ```
@@ -50,14 +50,15 @@ Default dev URL: `http://localhost:5173`
 
 ---
 
-## 6. Backend Setup
-```bash
-cd backend
-cp .env.example .env
-# Load environment variables or configure IDE run configuration
-./mvnw spring-boot:run
+## 6. Backend Setup (Windows PowerShell)
+```powershell
+cd c:\Users\vamsh\Downloads\SalonEase\backend
+Copy-Item .env.example .env
+# Edit .env with your MariaDB/MySQL password, a random JWT_SECRET (32+ bytes), SMTP settings, and initial admin credentials
+.\mvnw.cmd spring-boot:run
 ```
 Default backend URL: `http://localhost:8080`
+Health endpoint: `http://localhost:8080/api/public/health`
 Swagger UI: `http://localhost:8080/swagger-ui.html`
 
 ---
@@ -110,29 +111,29 @@ Merchant UPI ID, display name, advance percentage (default `20.00%`), minimum ad
 
 ---
 
-## 15. Testing Instructions
+## 15. Testing Instructions (Windows PowerShell)
 ### Backend
-```bash
-cd backend
-./mvnw test
+```powershell
+cd c:\Users\vamsh\Downloads\SalonEase\backend
+.\mvnw.cmd test
 ```
 ### Frontend
-```bash
-cd frontend
+```powershell
+cd c:\Users\vamsh\Downloads\SalonEase\frontend
 npm test
 ```
 
 ---
 
-## 16. Build Instructions
+## 16. Build Instructions (Windows PowerShell)
 ### Backend
-```bash
-cd backend
-./mvnw clean package -DskipTests
+```powershell
+cd c:\Users\vamsh\Downloads\SalonEase\backend
+.\mvnw.cmd clean package
 ```
 ### Frontend
-```bash
-cd frontend
+```powershell
+cd c:\Users\vamsh\Downloads\SalonEase\frontend
 npm run build
 ```
 

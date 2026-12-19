@@ -4,6 +4,9 @@ import { loginUser, logoutUser, refreshAccessToken } from '../services/authServi
 
 const AuthContext = createContext(null);
 
+let activeRefreshPromise = null;
+let initialRefreshDone = false;
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [accessToken, setAccessToken] = useState(null);
@@ -17,19 +20,26 @@ export function AuthProvider({ children }) {
   }, []);
 
   const refreshSession = useCallback(async () => {
-    try {
-      const res = await refreshAccessToken();
-      const payload = res?.data;
-      if (payload?.accessToken && payload?.user) {
-        updateSession(payload.accessToken, payload.user);
-        return payload.accessToken;
-      }
-      updateSession(null, null);
-      return null;
-    } catch {
-      updateSession(null, null);
-      return null;
+    if (!activeRefreshPromise) {
+      activeRefreshPromise = (async () => {
+        try {
+          const res = await refreshAccessToken();
+          const payload = res?.data;
+          if (payload?.accessToken && payload?.user) {
+            updateSession(payload.accessToken, payload.user);
+            return payload.accessToken;
+          }
+          updateSession(null, null);
+          return null;
+        } catch {
+          updateSession(null, null);
+          return null;
+        } finally {
+          activeRefreshPromise = null;
+        }
+      })();
     }
+    return activeRefreshPromise;
   }, [updateSession]);
 
   useEffect(() => {
@@ -41,9 +51,16 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     let active = true;
-    refreshSession().finally(() => {
-      if (active) setLoading(false);
-    });
+    if (initialRefreshDone && activeRefreshPromise) {
+      activeRefreshPromise.finally(() => {
+        if (active) setLoading(false);
+      });
+    } else {
+      initialRefreshDone = true;
+      refreshSession().finally(() => {
+        if (active) setLoading(false);
+      });
+    }
     return () => {
       active = false;
     };

@@ -3,6 +3,7 @@ package com.salonease.auth.controller;
 import com.salonease.auth.dto.*;
 import com.salonease.auth.service.AuthService;
 import com.salonease.common.ApiResponse;
+import com.salonease.notification.entity.NotificationStatus;
 import com.salonease.security.CookieUtil;
 import com.salonease.security.UserPrincipal;
 import jakarta.servlet.http.HttpServletRequest;
@@ -30,9 +31,14 @@ public class AuthController {
     public ResponseEntity<ApiResponse<UserSummaryResponse>> register(
             @Valid @RequestBody RegisterRequest request,
             HttpServletRequest httpRequest) {
-        UserSummaryResponse user = authService.register(request, extractClientIp(httpRequest));
+        AuthService.RegisterResult result = authService.register(request, extractClientIp(httpRequest));
+        String message = switch (result.otpDeliveryStatus()) {
+            case SKIPPED_NO_SMTP -> "Account created, but the verification email could not be sent because SMTP is not configured on the server. Please configure valid SMTP credentials and click Resend OTP.";
+            case FAILED -> "Account created, but sending the verification email failed (SMTP authentication or connection error). Please check server SMTP credentials and click Resend OTP.";
+            default -> "Registration successful. Please check your email for the 6-digit verification code.";
+        };
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(ApiResponse.ok("Registration successful. Please check your email for the 6-digit verification code.", user));
+                .body(ApiResponse.ok(message, result.user()));
     }
 
     @PostMapping("/verify-email")

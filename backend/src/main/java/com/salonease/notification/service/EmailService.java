@@ -22,6 +22,8 @@ public class EmailService {
 
     private static final Logger log = LoggerFactory.getLogger(EmailService.class);
 
+    private static final String OTP_TEMPLATE = "EMAIL_VERIFICATION_OTP";
+
     private final JavaMailSender mailSender;
     private final EmailNotificationRepository notificationRepository;
 
@@ -30,6 +32,9 @@ public class EmailService {
 
     @Value("${spring.mail.username:}")
     private String smtpUsername;
+
+    @Value("${spring.mail.password:}")
+    private String smtpPassword;
 
     @Value("${salonease.mail.from:no-reply@salonease.local}")
     private String fromAddress;
@@ -41,13 +46,13 @@ public class EmailService {
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void sendOtpEmail(String recipientEmail, String fullName, String otpCode) {
+    public NotificationStatus sendOtpEmail(String recipientEmail, String fullName, String otpCode) {
         String subject = "SalonEase — Verify Your Email Address";
         String html = buildOtpHtml(fullName, otpCode);
-        dispatchAndRecord(
+        return dispatchAndRecord(
                 recipientEmail,
                 subject,
-                "EMAIL_VERIFICATION_OTP",
+                OTP_TEMPLATE,
                 "{\"recipient\":\"" + sanitizeJson(recipientEmail) + "\"}",
                 html,
                 null,
@@ -85,7 +90,7 @@ public class EmailService {
 
     @Transactional
     public void retryNotification(EmailNotification record) {
-        if (!isSmtpConfigured()) {
+        if (!isSmtpConfigured() || OTP_TEMPLATE.equals(record.getTemplateName())) {
             return;
         }
         record.setAttemptCount(record.getAttemptCount() + 1);
@@ -104,14 +109,14 @@ public class EmailService {
         notificationRepository.save(record);
     }
 
-    private void dispatchAndRecord(String recipientEmail,
-                                   String subject,
-                                   String templateName,
-                                   String payloadJson,
-                                   String htmlBody,
-                                   Long bookingId,
-                                   Long attemptId,
-                                   String dedupKey) {
+    private NotificationStatus dispatchAndRecord(String recipientEmail,
+                                                 String subject,
+                                                 String templateName,
+                                                 String payloadJson,
+                                                 String htmlBody,
+                                                 Long bookingId,
+                                                 Long attemptId,
+                                                 String dedupKey) {
         EmailNotification record = new EmailNotification();
         record.setRecipientEmail(recipientEmail);
         record.setSubject(subject);
@@ -124,10 +129,10 @@ public class EmailService {
 
         if (!isSmtpConfigured()) {
             record.setStatus(NotificationStatus.SKIPPED_NO_SMTP);
-            record.setLastError("SMTP server not configured in current environment");
+            record.setLastError("SMTP server credentials are not configured in current environment");
             notificationRepository.save(record);
             log.info("Notification {} recorded as SKIPPED_NO_SMTP for {}", templateName, recipientEmail);
-            return;
+            return NotificationStatus.SKIPPED_NO_SMTP;
         }
 
         try {
@@ -136,25 +141,49 @@ public class EmailService {
             record.setSentAt(Instant.now());
             notificationRepository.save(record);
             log.info("Notification {} sent to {}", templateName, recipientEmail);
+            return NotificationStatus.SENT;
         } catch (Exception ex) {
             record.setStatus(NotificationStatus.FAILED);
             record.setLastError("SMTP delivery failed: " + ex.getClass().getSimpleName());
-            record.setNextRetryAt(Instant.now().plus(5, ChronoUnit.MINUTES));
+            // OTP emails expire quickly and never store plaintext OTPs for subject-only retries
+            record.setNextRetryAt(OTP_TEMPLATE.equals(templateName) ? null : Instant.now().plus(5, ChronoUnit.MINUTES));
             notificationRepository.save(record);
             log.warn("Failed to deliver {} to {}: {}", templateName, recipientEmail, ex.getClass().getSimpleName());
+            return NotificationStatus.FAILED;
         }
     }
 
-    private boolean isSmtpConfigured() {
+    public boolean isSmtpConfigured() {
         return smtpHost != null && !smtpHost.isBlank()
-                && !"localhost".equalsIgnoreCase(smtpHost)
-                && smtpUsername != null && !smtpUsername.isBlank();
+                && !"localhost".equalsIgnoreCase(smtpHost.trim())
+                && isRealCredential(smtpUsername)
+                && isRealCredential(smtpPassword);
+    }
+
+    private static boolean isRealCredential(String value) {
+        if (value == null || value.isBlank()) {
+            return false;
+        }
+        String normalized = value.trim().toLowerCase();
+        return !normalized.startsWith("your-")
+                && !normalized.startsWith("change-this")
+                && !normalized.contains("example.com")
+                && !normalized.equals("replace_with_password");
+    }
+
+    private String resolveFromAddress() {
+        if (fromAddress == null || fromAddress.isBlank()
+                || "no-reply@salonease.local".equalsIgnoreCase(fromAddress.trim())
+                || !isRealCredential(fromAddress)) {
+            return smtpUsername;
+        }
+        return fromAddress.trim();
     }
 
     private void deliverHtml(String recipientEmail, String subject, String html) throws Exception {
         MimeMessage message = mailSender.createMimeMessage();
         MimeMessageHelper helper = new MimeMessageHelper(message, "UTF-8");
-        helper.setFrom(fromAddress);
+        helper.setFrom(resolveFromAddress());
         helper.setTo(recipientEmail);
         helper.setSubject(subject);
         helper.setText(html, true);
