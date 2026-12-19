@@ -43,8 +43,8 @@ public class SecurityConfig {
                         .authenticationEntryPoint(authenticationEntryPoint)
                         .accessDeniedHandler(accessDeniedHandler))
                 .authorizeHttpRequests(auth -> auth
+                        .requestMatchers(HttpMethod.GET, "/api/public/health", "/api/public/health/").permitAll()
                         .requestMatchers(
-                                "/api/public/**",
                                 "/api/auth/register",
                                 "/api/auth/verify-email",
                                 "/api/auth/resend-otp",

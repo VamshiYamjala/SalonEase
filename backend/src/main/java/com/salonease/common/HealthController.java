@@ -20,7 +20,7 @@ public class HealthController {
         this.jdbcTemplate = jdbcTemplate;
     }
 
-    @GetMapping("/health")
+    @GetMapping({"/health", "/health/"})
     public ResponseEntity<ApiResponse<Map<String, Object>>> health() {
         Integer dbCheck = jdbcTemplate.queryForObject("SELECT 1", Integer.class);
         Map<String, Object> payload = new LinkedHashMap<>();
