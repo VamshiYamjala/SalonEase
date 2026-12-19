@@ -26,7 +26,7 @@ services:
       - key: MYSQL_HOST
         sync: false
       - key: MYSQL_PORT
-        value: "3306"
+        value: "13156"
       - key: MYSQL_DATABASE
         value: salonease
       - key: MYSQL_USERNAME
