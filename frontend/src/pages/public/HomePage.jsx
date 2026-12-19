@@ -49,7 +49,7 @@ export default function HomePage() {
         if (!active) return;
         setHealth({
           status: 'offline',
-          message: 'Backend health endpoint unreachable (start Spring Boot on :8080)',
+          message: 'Backend service is currently unreachable or starting up.',
         });
       });
     return () => {

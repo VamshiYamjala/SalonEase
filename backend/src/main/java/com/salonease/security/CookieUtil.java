@@ -23,11 +23,14 @@ public class CookieUtil {
     @Value("${salonease.cookie.secure:false}")
     private boolean secureCookie;
 
+    @Value("${salonease.cookie.same-site:Lax}")
+    private String sameSite;
+
     public ResponseCookie createRefreshTokenCookie(String rawToken, long maxAgeSeconds) {
         return ResponseCookie.from(REFRESH_COOKIE_NAME, rawToken)
                 .httpOnly(true)
                 .secure(secureCookie)
-                .sameSite("Lax")
+                .sameSite(sameSite)
                 .path("/api/auth")
                 .maxAge(maxAgeSeconds)
                 .build();
@@ -37,7 +40,7 @@ public class CookieUtil {
         return ResponseCookie.from(REFRESH_COOKIE_NAME, "")
                 .httpOnly(true)
                 .secure(secureCookie)
-                .sameSite("Lax")
+                .sameSite(sameSite)
                 .path("/api/auth")
                 .maxAge(0)
                 .build();

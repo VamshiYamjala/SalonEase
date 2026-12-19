@@ -1,0 +1,71 @@
+services:
+  - type: web
+    name: salonease-api
+    runtime: docker
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /api/public/health
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: SALON_TIMEZONE
+        value: Asia/Kolkata
+      - key: SALONEASE_COOKIE_SECURE
+        value: "true"
+      - key: SALONEASE_COOKIE_SAME_SITE
+        value: None
+      - key: JWT_ACCESS_EXPIRATION
+        value: "900000"
+      - key: JWT_REFRESH_EXPIRATION
+        value: "604800000"
+      - key: FILE_UPLOAD_LOCATION
+        value: /app/uploads
+      - key: SWAGGER_ENABLED
+        value: "false"
+      - key: MYSQL_HOST
+        sync: false
+      - key: MYSQL_PORT
+        value: "3306"
+      - key: MYSQL_DATABASE
+        value: salonease
+      - key: MYSQL_USERNAME
+        sync: false
+      - key: MYSQL_PASSWORD
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: FRONTEND_URL
+        sync: false
+      - key: SMTP_HOST
+        value: smtp.gmail.com
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_USERNAME
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: SMTP_FROM
+        sync: false
+      - key: SALONEASE_ADMIN_NAME
+        value: SalonEase Admin
+      - key: SALONEASE_ADMIN_EMAIL
+        sync: false
+      - key: SALONEASE_ADMIN_PHONE
+        sync: false
+      - key: SALONEASE_ADMIN_PASSWORD
+        sync: false
+
+  - type: web
+    name: salonease-web
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_API_BASE_URL
+        sync: false

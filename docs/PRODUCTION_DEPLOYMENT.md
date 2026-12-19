@@ -22,7 +22,15 @@ Inject secrets via your cloud secret manager / systemd environment file (never c
 - `SALON_TIMEZONE=Asia/Kolkata`
 - `FILE_UPLOAD_LOCATION=/var/lib/salonease/uploads` (persistent non-web-served volume)
 - `SALONEASE_COOKIE_SECURE=true` *(or pass `--salonease.cookie.secure=true`)* — **Required** so `CookieUtil` sets the `Secure` flag on the `HttpOnly` refresh cookie over HTTPS!
+- `SALONEASE_COOKIE_SAME_SITE=None` — **Required** when frontend (e.g. Render Static Site) and backend (e.g. Render Web Service) are on different domains; use `Lax` only when both share one domain via reverse proxy.
 - Clear `SALONEASE_ADMIN_PASSWORD` after the initial production `ADMIN` user has been bootstrapped.
+
+---
+
+## 2A. Deploying on Render (`render.yaml` Blueprint)
+- **Backend Web Service (`salonease-api`)**: Docker runtime using `backend/Dockerfile`, binding dynamically to Render's `${PORT:8080}`, health check `/api/public/health`, `SPRING_PROFILES_ACTIVE=prod`.
+- **Frontend Static Site (`salonease-web`)**: Build command `npm ci && npm run build`, publish directory `dist`, SPA rewrite `/* -> /index.html` (backed by `frontend/public/_redirects` and `render.yaml`), and `VITE_API_BASE_URL=https://<your-backend>.onrender.com/api`.
+- **External Managed MySQL 8 / MariaDB**: Render does not natively host managed MySQL/MariaDB; provision an external TLS-enabled managed MySQL 8 / MariaDB database (e.g. Aiven for MySQL, Railway MySQL, AWS RDS, or SkySQL) and supply `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_DATABASE`, `MYSQL_USERNAME`, and `MYSQL_PASSWORD` in Render environment variables.
 
 ---
 
